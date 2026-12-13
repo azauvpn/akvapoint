@@ -53,7 +53,7 @@ nav svg{width:24px;height:24px}
 .toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);width:calc(100% - 32px);max-width:398px;background:var(--inv);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;opacity:0;transition:.3s;z-index:9;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
-<div id="app"><div id="view"></div>
+<div id="app"><div id="ymap" hidden></div><div id="view"></div>
 <nav id="nav"></nav></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -98,6 +98,9 @@ nav svg{width:24px;height:24px}
 .pin b{color:#fff;font-size:13px;padding:5px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .pin.sel b{outline:4px solid rgba(20,99,217,.35)}
 .sheet{position:absolute;left:12px;right:12px;bottom:14px}
+#ymap{position:fixed;left:0;right:0;top:0;bottom:calc(76px + env(safe-area-inset-bottom));z-index:1;background:var(--map)}
+.mapw.live{background:none;pointer-events:none;z-index:2}
+.mapw.live .sheet{pointer-events:auto;bottom:44px}
 .mapnote{position:absolute;left:16px;top:16px;right:16px;font-size:12px;color:var(--wt);background:var(--wbg);border-radius:10px;padding:7px 10px}
 .set{display:flex;justify-content:space-between;align-items:center;min-height:50px;padding:0 14px;border-bottom:1px solid var(--line);font-size:15px}
 .set:last-child{border-bottom:0}
@@ -152,6 +155,9 @@ const W={
  ae:{id:'ae',name:'Aqua Express',addr:'ул. Ахохова, 203а',city:'Нальчик',hours:'',km:'2,6 км',info:'пока не подключена',off:true,f:[],x:78,y:66}
 };
 const ids=['m2','cw','ae'];
+// Ключ JavaScript API Яндекс Карт (developer.tech.yandex.ru). Пусто — показываем схему.
+const YMAPS_KEY='a05d778e-7dfa-4b80-b7be-6fccddff1c73';
+const GEO={m2:'Нальчик, улица Головко, 107А',cw:'Кабардино-Балкарская Республика, посёлок Кенже, Каменская улица, 10',ae:'Нальчик, улица Ахохова, 203А'};
 let route='list',tab='about',sel='m2',fresh=0,ownerW='m2',promo=false,sheet=null,step=1,draft={};
 store.city=store.city||'Нальчик';
 const flt=new Set();
@@ -243,6 +249,7 @@ function wash(w){
 
 function mapv(){
  const w=W[sel];
+ if(YMAPS_KEY&&ym.ok!==false)return `<div class="mapw live">${ym.ok?'':'<div class="mapnote" style="pointer-events:auto">Загружаем карту…</div>'}<div class="sheet">${wcard(w)}</div></div>`;
  const pins=ids.map(i=>{const x=W[i];const c=x.off?'#7A8696':free(x)?'var(--g)':'var(--r)';return `<button class="pin ${i==sel?'sel':''}" data-pin="${i}" style="left:${x.x}%;top:${x.y}%"><em>${esc(x.name)}</em><b style="background:${c}">${x.off?'—':free(x)+'/'+x.boxes.length}</b></button>`}).join('');
  return `<div class="mapw"><svg class="bgm" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 90H250A150 150 0 0 1 100 280H0Z" fill="var(--park)"/><path d="M400 430C330 430 240 470 220 510C205 545 260 552 320 538C355 530 380 522 400 518Z" fill="var(--water)"/><g fill="var(--road)"><rect y="300" width="400" height="16"/><rect y="560" width="400" height="12"/><rect x="168" width="18" height="700"/><rect x="318" width="12" height="700"/><rect x="60" width="10" height="700"/><path d="M0 330L400 150V168L0 348Z"/></g></svg>
  <div class="mapnote">Схема для демо, не в масштабе. В приложении здесь будет настоящая карта.</div>${pins}
@@ -277,6 +284,26 @@ function owner(){
  <div class="card"><div class="row" style="align-items:center"><div><b>−20% по будням</b><div class="sub">8:00–14:00 · покажем водителям рядом</div></div><button class="sw" role="switch" aria-checked="${promo}" aria-label="Включить акцию" data-promo="1"></button></div></div></div>`;
 }
 
+const ym={ok:null,map:null,pm:{},coords:{},loading:false};
+function ymLoad(){
+ if(ym.loading||!YMAPS_KEY)return;ym.loading=true;
+ const sc=document.createElement('script');sc.src='https://api-maps.yandex.ru/2.1/?apikey='+encodeURIComponent(YMAPS_KEY)+'&lang=ru_RU';
+ sc.onerror=()=>{ym.ok=false;render()};
+ sc.onload=()=>ymaps.ready(()=>{try{
+  ym.map=new ymaps.Map('ymap',{center:[43.4853,43.6071],zoom:12,controls:['zoomControl','geolocationControl']},{suppressMapOpenBlock:false});
+  ym.ok=true;ids.forEach(i=>{const w=W[i];
+   const put=c=>{ym.coords[i]=c;const pm=new ymaps.Placemark(c,{},{});pm.events.add('click',()=>{sel=i;hap('selectionChanged');render()});ym.pm[i]=pm;ym.map.geoObjects.add(pm);ymSync();
+    if(Object.keys(ym.coords).length>1)ym.map.setBounds(ym.map.geoObjects.getBounds(),{checkZoomRange:true,zoomMargin:[60,40,200,40]})};
+   if(w.coords)put(w.coords);else ymaps.geocode(GEO[i],{results:1}).then(r=>{const g=r.geoObjects.get(0);if(g)put(g.geometry.getCoordinates())},()=>{})});
+  render();
+ }catch(e){ym.ok=false;render()}});
+ document.head.appendChild(sc);
+}
+function ymSync(){
+ ids.forEach(i=>{const pm=ym.pm[i];if(!pm)return;const w=W[i];
+  pm.properties.set({iconContent:esc(w.name)+(w.off?' · нет данных':' · '+free(w)+'/'+w.boxes.length),hintContent:esc(w.addr)});
+  pm.options.set('preset',w.off?'islands#grayStretchyIcon':free(w)?(i==sel?'islands#darkGreenStretchyIcon':'islands#greenStretchyIcon'):(i==sel?'islands#darkOrangeStretchyIcon':'islands#redStretchyIcon'))});
+}
 function render(){
  const h=location.hash.slice(1)||'list';
  route=({m2:1,cw:1,list:1,map:1,fav:1,profile:1,owner:1,login:1})[h]?h:'list';
@@ -285,6 +312,8 @@ function render(){
  $('#app').classList.toggle('dark',store.dark);
  $('#view').innerHTML=(W[route]?wash(W[route]):({list,map:mapv,fav,profile,owner,login})[route]())+sheetHtml();
  $('#nav').innerHTML=navHtml();
+ const live=route=='map'&&YMAPS_KEY&&ym.ok!==false;$('#ymap').hidden=!live;
+ if(live){if(ym.ok===null)ymLoad();else if(ym.map){ymSync();ym.map.container.fitToViewport()}}
 }
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3200)};
 
