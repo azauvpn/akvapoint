@@ -307,7 +307,8 @@ function ymLoad(){
  const sc=document.createElement('script');sc.src='https://api-maps.yandex.ru/2.1/?apikey='+encodeURIComponent(YMAPS_KEY)+'&lang=ru_RU';
  sc.onerror=()=>{ym.ok=false;render()};
  sc.onload=()=>ymaps.ready(()=>{try{
-  ym.map=new ymaps.Map('ymap',{center:[43.4982,43.5729],zoom:15,controls:['zoomControl','geolocationControl']},{suppressMapOpenBlock:false});
+  ym.map=new ymaps.Map('ymap',{center:[43.4982,43.5729],zoom:15,controls:['zoomControl','geolocationControl']},{suppressMapOpenBlock:false,yandexMapDisablePoiInteractivity:true,avoidFractionalZoom:true});
+  ym.map.events.add('actionbegin',()=>{ym.busy=true});ym.map.events.add('actionend',()=>{ym.busy=false});
   ym.ok=true;ids.forEach(i=>{const w=W[i];
    const put=c=>{ym.coords[i]=c;const pm=new ymaps.Placemark(c,{},{});pm.events.add('click',()=>{sel=i;hap('selectionChanged');render()});ym.pm[i]=pm;ym.map.geoObjects.add(pm);ymSync();
     if(Object.keys(ym.coords).length>1)ym.map.setBounds(ym.map.geoObjects.getBounds(),{checkZoomRange:true,zoomMargin:[60,40,200,40]})};
@@ -319,8 +320,10 @@ function ymLoad(){
 function ymSync(){
  if(ym.map&&me){if(!ym.me){ym.me=new ymaps.Placemark(me,{hintContent:'Вы здесь'},{preset:'islands#geolocationIcon'});ym.map.geoObjects.add(ym.me)}else try{ym.me.geometry.setCoordinates(me)}catch(e){}}
  ids.forEach(i=>{const pm=ym.pm[i];if(!pm)return;const w=W[i];
-  pm.properties.set({iconContent:esc(w.name)+(w.off?' · нет данных':' · '+free(w)+'/'+w.boxes.length),hintContent:esc(w.addr)});
-  pm.options.set('preset',w.off?'islands#grayStretchyIcon':free(w)?(i==sel?'islands#darkGreenStretchyIcon':'islands#greenStretchyIcon'):(i==sel?'islands#darkOrangeStretchyIcon':'islands#redStretchyIcon'))});
+  const ic=esc(w.name)+(w.off?' · нет данных':' · '+free(w)+'/'+w.boxes.length);
+  const pr=w.off?'islands#grayStretchyIcon':free(w)?(i==sel?'islands#darkGreenStretchyIcon':'islands#greenStretchyIcon'):(i==sel?'islands#darkOrangeStretchyIcon':'islands#redStretchyIcon');
+  if(pm._ic!==ic){pm._ic=ic;pm.properties.set({iconContent:ic,hintContent:esc(w.addr)})}
+  if(pm._pr!==pr){pm._pr=pr;pm.options.set('preset',pr)}});
 }
 function render(){
  const h=location.hash.slice(1)||'list';
@@ -331,7 +334,8 @@ function render(){
  $('#view').innerHTML=(W[route]?wash(W[route]):({list,map:mapv,fav,profile,owner,login})[route]())+sheetHtml();
  $('#nav').innerHTML=navHtml();
  const live=route=='map'&&YMAPS_KEY&&ym.ok!==false;$('#ymap').hidden=!live;
- if(live){if(ym.ok===null)ymLoad();else if(ym.map){ymSync();ym.map.container.fitToViewport()}}
+ if(live){if(ym.ok===null)ymLoad();else if(ym.map){ymSync();if(ym.prev!=='map')ym.map.container.fitToViewport()}}
+ ym.prev=route;
 }
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3200)};
 
@@ -381,6 +385,7 @@ setInterval(()=>{
  if(Math.random()<.4){const p=w.vac[Math.floor(Math.random()*w.vac.length)];const k=Math.random()<.5?0:1;p[k]=p[k]?0:1}
  fresh=0;
  if(route=='login'||sheet||(document.activeElement&&document.activeElement.tagName=='INPUT'))return;
+ if(route=='map'&&ym.map){if(ym.busy)return;ymSync();const sh=document.querySelector('.mapw .sheet');if(sh)sh.innerHTML=wcard(W[sel]);return}
  const y=scrollY;render();scrollTo(0,y);
 },7000);
 if(inTg){
