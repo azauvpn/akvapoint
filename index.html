@@ -139,8 +139,8 @@ const ver=v=>!!(inTg&&tg.isVersionAtLeast&&tg.isVersionAtLeast(v));
 const hap=(k,v)=>{try{if(ver('6.1'))tg.HapticFeedback[k](v)}catch(e){}};
 const cloud=ver('6.9')?tg.CloudStorage:null;
 const saveLocal=save;
-const saveAll=()=>{saveLocal();if(cloud)try{cloud.setItem('state',JSON.stringify({fav:store.fav,city:store.city,notif:store.notif}))}catch(e){}};
-const theme=()=>{if(!inTg)return;store.dark=tg.colorScheme=='dark';document.documentElement.classList.toggle('tgdark',store.dark);const c=store.dark?'#0E141C':'#F5F7FA';try{if(ver('6.1')){tg.setHeaderColor(c);tg.setBackgroundColor(c)}if(ver('7.10'))tg.setBottomBarColor(store.dark?'#18212C':'#FFFFFF')}catch(e){}};
+const saveAll=()=>{saveLocal();if(cloud)try{cloud.setItem('state',JSON.stringify({fav:store.fav,city:store.city,notif:store.notif,theme:store.theme||'tg'}))}catch(e){}};
+const theme=()=>{if(!inTg)return;const m=store.theme||'tg';store.dark=m=='tg'?tg.colorScheme=='dark':m=='dark';document.documentElement.classList.toggle('tgdark',store.dark);const c=store.dark?'#0E141C':'#F5F7FA';try{if(ver('6.1')){tg.setHeaderColor(c);tg.setBackgroundColor(c)}if(ver('7.10'))tg.setBottomBarColor(store.dark?'#18212C':'#FFFFFF')}catch(e){}};
 if(inTg){document.documentElement.classList.add('tg');tg.ready();tg.expand();theme();}
 const W={
  m2:{id:'m2',name:'Самомойка М2',addr:'ул. Головко, 107А',city:'Нальчик',hours:'24/7',km:'0,8 км',info:'6 боксов · 6 мест у пылесосов',layout:'col',
@@ -260,7 +260,7 @@ function profile(){
  return `<div class="top"><h1>Профиль</h1></div><div class="wrap">
  ${inTg&&tgUser?`<div class="card" style="flex-direction:row;align-items:center"><div class="tguser">${tgUser.photo_url?`<img src="${esc(tgUser.photo_url)}" alt="">`:esc((tgUser.first_name||'В')[0].toUpperCase())}</div><div style="flex:1"><div class="nm">${esc([tgUser.first_name,tgUser.last_name].filter(Boolean).join(' ')||'Водитель')}</div><div class="sub">${tgUser.username?'@'+esc(tgUser.username)+' · ':''}вход через Telegram</div></div></div>`:store.user?`<div class="card" style="flex-direction:row;align-items:center"><div style="width:56px;height:56px;border-radius:50%;background:var(--blue);color:#fff;font:800 22px Manrope;display:flex;align-items:center;justify-content:center;flex:none">${esc((store.user.name||'В')[0].toUpperCase())}</div><div style="flex:1"><div class="nm">${esc(store.user.name||'Водитель')}</div><div class="sub">${esc(store.user.phone)}</div></div><button class="chip" data-logout="1">Выйти</button></div>`
  :`<div class="card"><div class="row" style="align-items:center;justify-content:flex-start"><div style="width:56px;height:56px;border-radius:50%;background:var(--soft);color:var(--mut);font:800 22px Manrope;display:flex;align-items:center;justify-content:center;flex:none">?</div><div><div class="nm">Гость</div><div class="sub">Войдите, чтобы избранное и уведомления сохранялись на всех устройствах</div></div></div><a class="btn" href="#login">Войти по номеру телефона</a></div>`}
- <div class="card" style="padding:0;gap:0">${sw('notif','Уведомления о свободных боксах')}${inTg?'':sw('dark','Тёмная тема')}<button class="set" data-open="city" style="width:100%;border:0;border-bottom:0;background:none;text-align:left"><span>Город</span><span class="sub" style="font-size:15px">${esc(store.city)} ›</span></button></div>
+ <div class="card" style="padding:0;gap:0">${sw('notif','Уведомления о свободных боксах')}${inTg?`<div class="set" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px"><span>Тема <span class="sub">· «Авто» — как в Telegram</span></span><div class="seg" role="radiogroup" aria-label="Тема">${[['tg','Авто'],['light','Светлая'],['dark','Тёмная']].map(([k,l])=>`<button role="radio" aria-checked="${(store.theme||'tg')==k}" class="${(store.theme||'tg')==k?'on':''}" data-theme="${k}" style="font-size:13px">${l}</button>`).join('')}</div></div>`:sw('dark','Тёмная тема')}<button class="set" data-open="city" style="width:100%;border:0;border-bottom:0;background:none;text-align:left"><span>Город</span><span class="sub" style="font-size:15px">${esc(store.city)} ›</span></button></div>
  <a class="card" href="#owner" style="background:var(--wbg);color:var(--wt)"><b style="font-size:15px">У вас своя мойка?</b><span style="font-size:13px">Подключите её — клиенты увидят свободные боксы. Посмотреть кабинет владельца ›</span></a></div>`;
 }
 
@@ -291,7 +291,7 @@ let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show
 document.addEventListener('click',e=>{
  const ext=e.target.closest('a[href^="http"]');if(ext&&inTg){e.preventDefault();hap('impactOccurred','light');tg.openLink(ext.href);return}
  if(e.target.classList.contains('dim')){sheet=null;return render()}
- const t=e.target.closest('[data-tab],[data-star],[data-watch],[data-pin],[data-sw],[data-own],[data-promo],[aria-disabled],[data-chip],[data-open],[data-close],[data-f],[data-reset],[data-city],[data-act],[data-box],[data-logout]');if(!t)return;
+ const t=e.target.closest('[data-tab],[data-star],[data-watch],[data-pin],[data-sw],[data-own],[data-promo],[aria-disabled],[data-chip],[data-open],[data-close],[data-f],[data-reset],[data-city],[data-act],[data-box],[data-logout],[data-theme]');if(!t)return;
  if(t.dataset.box!==undefined){hap('impactOccurred','light');const w=W[route];const b=w&&w.boxes[+t.dataset.box];if(b)toast(b[0]?`Бокс ${+t.dataset.box+1} свободен — можно ехать`:`Бокс ${+t.dataset.box+1} занят, моют уже ${b[1]} мин`);return}
  if(t.dataset.act){e.preventDefault();const a=t.dataset.act;
   if(a=='code'){draft.phone=$('#ph').value.trim();step=2}
@@ -299,6 +299,7 @@ document.addEventListener('click',e=>{
   else if(a=='check'){step=3}
   else if(a=='name'||a=='skip'){const d=draft.phone.replace(/\D/g,'');store.user={phone:'+7 9•• •••-'+d.slice(-4,-2)+'-'+d.slice(-2),name:a=='name'?$('#nm').value.trim().slice(0,30):''};saveAll();step=1;draft={};location.hash='profile';return toast('Вы вошли')}
   return render()}
+ if(t.dataset.theme){store.theme=t.dataset.theme;hap('selectionChanged');saveAll();theme();return render()}
  if(t.dataset.logout){store.user=null;saveAll();toast('Вы вышли');return render()}
  if(t.dataset.chip||t.dataset.f||t.dataset.star||t.dataset.city||t.dataset.tab||t.dataset.sw)hap('selectionChanged');
  if(t.dataset.chip){const k=t.dataset.chip;flt.has(k)?flt.delete(k):flt.add(k);return render()}
@@ -337,7 +338,7 @@ setInterval(()=>{
 if(inTg){
  tg.BackButton.onClick(()=>{if(sheet){sheet=null;return render()}if(route=='owner'||route=='login')location.hash='profile';else if(history.length>1)history.back();else location.hash='list'});
  tg.onEvent('themeChanged',()=>{theme();render()});
- if(cloud)cloud.getItem('state',(err,v)=>{if(!err&&v){try{const s=JSON.parse(v);if(Array.isArray(s.fav))store.fav=s.fav;if(s.city)store.city=s.city;if(typeof s.notif=='boolean')store.notif=s.notif;saveLocal();render()}catch(e){}}});
+ if(cloud)cloud.getItem('state',(err,v)=>{if(!err&&v){try{const s=JSON.parse(v);if(Array.isArray(s.fav))store.fav=s.fav;if(s.city)store.city=s.city;if(typeof s.notif=='boolean')store.notif=s.notif;if(['tg','light','dark'].includes(s.theme)){store.theme=s.theme;theme()}saveLocal();render()}catch(e){}}});
 }
 render();
 }
