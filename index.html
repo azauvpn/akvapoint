@@ -101,6 +101,7 @@ nav svg{width:24px;height:24px}
 #ymap{position:fixed;left:0;right:0;top:0;bottom:calc(76px + env(safe-area-inset-bottom));z-index:1;background:var(--map)}
 .mapw.live{background:none;pointer-events:none;z-index:2}
 .mapw.live .sheet{pointer-events:auto;bottom:44px}
+.geo{border:0;text-align:left;background:var(--ibg);color:var(--it);gap:4px;width:100%}.geo b{font-size:15px}.geo span{font-size:13px}
 .mapnote{position:absolute;left:16px;top:16px;right:16px;font-size:12px;color:var(--wt);background:var(--wbg);border-radius:10px;padding:7px 10px}
 .set{display:flex;justify-content:space-between;align-items:center;min-height:50px;padding:0 14px;border-bottom:1px solid var(--line);font-size:15px}
 .set:last-child{border-bottom:0}
@@ -146,13 +147,13 @@ const saveAll=()=>{saveLocal();if(cloud)try{cloud.setItem('state',JSON.stringify
 const theme=()=>{if(!inTg)return;const m=store.theme||'tg';store.dark=m=='tg'?tg.colorScheme=='dark':m=='dark';document.documentElement.classList.toggle('tgdark',store.dark);const c=store.dark?'#0E141C':'#F5F7FA';try{if(ver('6.1')){tg.setHeaderColor(c);tg.setBackgroundColor(c)}if(ver('7.10'))tg.setBottomBarColor(store.dark?'#18212C':'#FFFFFF')}catch(e){}};
 if(inTg){document.documentElement.classList.add('tg');tg.ready();tg.expand();theme();}
 const W={
- m2:{id:'m2',coords:[43.495215,43.576323],name:'Самомойка М2',addr:'ул. Головко, 107А',city:'Нальчик',hours:'24/7',km:'0,8 км',info:'6 боксов · 6 мест у пылесосов',layout:'col',
+ m2:{id:'m2',coords:[43.495215,43.576323],name:'Самомойка М2',addr:'ул. Головко, 107А',city:'Нальчик',hours:'24/7',info:'6 боксов · 6 мест у пылесосов',layout:'col',
   boxes:[[1,0,''],[0,9,''],[1,0,''],[1,0,''],[0,3,''],[1,0,'грузовой']],vac:[[1,0],[1,1],[0,1]],
   progs:['Пена','Шампунь','Вода под давлением','Тёплая вода','Воск','Осмос'],amen:['Пылесосы · 6 мест','Грузовой бокс','Круглосуточно','Туалет','Магазин'],pay:['Наличные','Банковская карта'],f:['h24','osmos','wax','truck','vac','card'],x:62,y:44},
- cw:{id:'cw',coords:[43.501257,43.569516],name:'Car Wash',addr:'ул. Каменская, 10',city:'пос. Кенже',hours:'24/7',km:'3,4 км',info:'5 боксов, 3 тёплых · оператор',layout:'row',
+ cw:{id:'cw',coords:[43.501257,43.569516],name:'Car Wash',addr:'ул. Каменская, 10',city:'пос. Кенже',hours:'24/7',info:'5 боксов, 3 тёплых · оператор',layout:'row',
   boxes:[[1,0,''],[0,9,'тёпл.'],[1,0,'тёпл.'],[1,0,'тёпл.'],[0,4,'груз.']],vac:[[1,0],[1,1]],
   progs:['Пена','Эмульсия (активный гель)','Вода под давлением','Тёплая вода 25°C','Воск','Осмос','Обдув сжатым воздухом'],amen:['3 тёплых бокса с воротами','Грузовой бокс','Оператор на месте','Сухой туман','Пылесосы · 4 места'],pay:['Наличные и монеты','Мир, Visa, Mastercard','Бонусная карта клиента'],f:['h24','osmos','wax','warm','truck','vac','card','fog'],x:24,y:30},
- ae:{id:'ae',name:'Aqua Express',addr:'ул. Ахохова, 203а',city:'Нальчик',hours:'',km:'2,6 км',info:'пока не подключена',off:true,f:[],x:78,y:66}
+ ae:{id:'ae',name:'Aqua Express',addr:'ул. Ахохова, 203а',city:'Нальчик',hours:'',info:'пока не подключена',off:true,f:[],x:78,y:66}
 };
 const ids=['m2','cw','ae'];
 // Ключ JavaScript API Яндекс Карт (developer.tech.yandex.ru). Пусто — показываем схему.
@@ -164,7 +165,7 @@ const flt=new Set();
 const FEATS=[['free','Есть свободные боксы'],['h24','Круглосуточно'],['osmos','Осмос'],['wax','Воск'],['warm','Тёплые боксы'],['truck','Грузовой бокс'],['vac','Пылесосы'],['card','Оплата картой'],['fog','Сухой туман']];
 const CITIES=['Нальчик','Нарткала','Баксан','Чегем','Прохладный'];
 const match=w=>!flt.size||(!w.off&&[...flt].every(k=>k=='free'?free(w)>0:w.f.includes(k)));
-const shown=()=>store.city=='Нальчик'?ids.filter(i=>match(W[i])):[];
+const shown=()=>{if(store.city!='Нальчик')return[];const r=ids.filter(i=>match(W[i]));return me?r.sort((a,b)=>(dist(W[a])??1e9)-(dist(W[b])??1e9)):r};
 const tick='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>';
 const watch=new Set();
 const free=w=>w.boxes.filter(b=>b[0]).length;
@@ -173,7 +174,23 @@ const icons={list:'<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"
 const navHtml=()=>[['list','Мойки'],['map','Карта'],['fav','Избранное'],['profile','Профиль']].map(([k,l])=>`<a href="#${k}" class="${route==k||(k=='list'&&W[route])?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${icons[k]}</svg>${l}</a>`).join('');
 const dots=w=>`<div class="dots">${w.boxes.map((b,i)=>`<i style="background:${b[0]?'var(--g)':'var(--r)'}">${i+1}</i>`).join('')}</div>`;
 const pill=w=>w.off?'<span class="pill na">нет данных</span>':free(w)?`<span class="pill ok">${free(w)} из ${w.boxes.length}</span>`:'<span class="pill bad">всё занято</span>';
-const wcard=w=>`<a class="card" href="#${w.off?'list':w.id}" ${w.off?'aria-disabled="true" style="opacity:.75"':''}><div class="row"><div><div class="nm">${esc(w.name)}</div><div class="sub">${esc(w.addr)} · ${esc(w.km)}${w.hours?' · '+w.hours:''}</div></div>${pill(w)}</div>${w.off?'<div class="sub">Мойка пока не подключена к приложению</div>':dots(w)+`<div class="sub">пылесосы: ${vfree(w)} из ${w.vac.flat().length} свободно</div>`}</a>`;
+let me=null;
+const hav=(a,b)=>{const t=x=>x*Math.PI/180,dA=t(b[0]-a[0]),dO=t(b[1]-a[1]),h=Math.sin(dA/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dO/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+const dist=w=>me&&w.coords?hav(me,w.coords):null;
+const km=w=>{const d=dist(w);return d==null?'':d<1?Math.max(10,Math.round(d*100)*10)+' м':d.toFixed(1).replace('.',',')+' км'};
+let locating=false;
+function locate(manual){
+ if(locating)return;locating=true;
+ const done=(la,lo)=>{locating=false;me=[la,lo];store.geo=true;saveAll();if(manual)hap('notificationOccurred','success');render()};
+ const fail=()=>{locating=false;if(manual){toast('Не получилось определить место. Проверьте, что геолокация включена и разрешена');render()}};
+ const L=ver('8.0')&&tg.LocationManager;
+ if(L){const go=()=>{if(!L.isLocationAvailable)return fail();
+   if(manual&&L.isAccessRequested&&!L.isAccessGranted){locating=false;toast('Разрешите доступ к геолокации в настройках бота');try{L.openSettings()}catch(e){}return}
+   L.getLocation(d=>d?done(d.latitude,d.longitude):fail())};
+  return L.isInited?go():L.init(go)}
+ if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>done(p.coords.latitude,p.coords.longitude),fail,{enableHighAccuracy:true,timeout:10000,maximumAge:60000});else fail();
+}
+const wcard=w=>`<a class="card" href="#${w.off?'list':w.id}" ${w.off?'aria-disabled="true" style="opacity:.75"':''}><div class="row"><div><div class="nm">${esc(w.name)}</div><div class="sub">${esc(w.addr)}${km(w)?' · '+km(w):''}${w.hours?' · '+w.hours:''}</div></div>${pill(w)}</div>${w.off?'<div class="sub">Мойка пока не подключена к приложению</div>':dots(w)+`<div class="sub">пылесосы: ${vfree(w)} из ${w.vac.flat().length} свободно</div>`}</a>`;
 const demo='<div class="demo">Демо-версия: статусы боксов условные и меняются сами</div>';
 
 function list(){
@@ -187,7 +204,7 @@ function list(){
  return `<div class="top"><small>Рядом с вами · ${esc(store.city)}</small><h1>Самомойки рядом</h1></div>
  <div class="chips"><button class="chip ${flt.size?'':'on'}" data-reset="1">Все</button>${q.map(([k,l])=>`<button class="chip ${flt.has(k)?'on':''}" data-chip="${k}" aria-pressed="${flt.has(k)}">${l}</button>`).join('')}
  <button class="chip fbtn ${extra?'on':''}" data-open="filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Фильтры${flt.size?` <span class="cnt">${flt.size}</span>`:''}</button></div>
- ${demo}<div class="wrap">${body}</div>`}
+ ${demo}<div class="wrap">${!me&&store.city=='Нальчик'?`<button class="card geo" data-geo="1"><b>📍 Показать, какие мойки ближе</b><span>Разрешите геолокацию — посчитаем расстояние до каждой мойки. Место остаётся только на вашем телефоне.</span></button>`:''}${body}</div>`}
 
 function sheetHtml(){
  if(sheet=='filter'){
@@ -300,6 +317,7 @@ function ymLoad(){
  document.head.appendChild(sc);
 }
 function ymSync(){
+ if(ym.map&&me){if(!ym.me){ym.me=new ymaps.Placemark(me,{hintContent:'Вы здесь'},{preset:'islands#geolocationIcon'});ym.map.geoObjects.add(ym.me)}else try{ym.me.geometry.setCoordinates(me)}catch(e){}}
  ids.forEach(i=>{const pm=ym.pm[i];if(!pm)return;const w=W[i];
   pm.properties.set({iconContent:esc(w.name)+(w.off?' · нет данных':' · '+free(w)+'/'+w.boxes.length),hintContent:esc(w.addr)});
   pm.options.set('preset',w.off?'islands#grayStretchyIcon':free(w)?(i==sel?'islands#darkGreenStretchyIcon':'islands#greenStretchyIcon'):(i==sel?'islands#darkOrangeStretchyIcon':'islands#redStretchyIcon'))});
@@ -320,7 +338,7 @@ let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show
 document.addEventListener('click',e=>{
  const ext=e.target.closest('a[href^="http"]');if(ext&&inTg){e.preventDefault();hap('impactOccurred','light');tg.openLink(ext.href);return}
  if(e.target.classList.contains('dim')){sheet=null;return render()}
- const t=e.target.closest('[data-tab],[data-star],[data-watch],[data-pin],[data-sw],[data-own],[data-promo],[aria-disabled],[data-chip],[data-open],[data-close],[data-f],[data-reset],[data-city],[data-act],[data-box],[data-logout],[data-theme]');if(!t)return;
+ const t=e.target.closest('[data-tab],[data-star],[data-watch],[data-pin],[data-sw],[data-own],[data-promo],[aria-disabled],[data-chip],[data-open],[data-close],[data-f],[data-reset],[data-city],[data-act],[data-box],[data-logout],[data-theme],[data-geo]');if(!t)return;
  if(t.dataset.box!==undefined){hap('impactOccurred','light');const w=W[route];const b=w&&w.boxes[+t.dataset.box];if(b)toast(b[0]?`Бокс ${+t.dataset.box+1} свободен — можно ехать`:`Бокс ${+t.dataset.box+1} занят, моют уже ${b[1]} мин`);return}
  if(t.dataset.act){e.preventDefault();const a=t.dataset.act;
   if(a=='code'){draft.phone=$('#ph').value.trim();step=2}
@@ -328,6 +346,7 @@ document.addEventListener('click',e=>{
   else if(a=='check'){step=3}
   else if(a=='name'||a=='skip'){const d=draft.phone.replace(/\D/g,'');store.user={phone:'+7 9•• •••-'+d.slice(-4,-2)+'-'+d.slice(-2),name:a=='name'?$('#nm').value.trim().slice(0,30):''};saveAll();step=1;draft={};location.hash='profile';return toast('Вы вошли')}
   return render()}
+ if(t.dataset.geo){locate(true);return}
  if(t.dataset.theme){store.theme=t.dataset.theme;hap('selectionChanged');saveAll();theme();return render()}
  if(t.dataset.logout){store.user=null;saveAll();toast('Вы вышли');return render()}
  if(t.dataset.chip||t.dataset.f||t.dataset.star||t.dataset.city||t.dataset.tab||t.dataset.sw)hap('selectionChanged');
@@ -369,6 +388,7 @@ if(inTg){
  tg.onEvent('themeChanged',()=>{theme();render()});
  if(cloud)cloud.getItem('state',(err,v)=>{if(!err&&v){try{const s=JSON.parse(v);if(Array.isArray(s.fav))store.fav=s.fav;if(s.city)store.city=s.city;if(typeof s.notif=='boolean')store.notif=s.notif;if(['tg','light','dark'].includes(s.theme)){store.theme=s.theme;theme()}saveLocal();render()}catch(e){}}});
 }
+if(store.geo)locate(false);
 render();
 }
 </script>
