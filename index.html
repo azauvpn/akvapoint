@@ -146,10 +146,10 @@ const saveAll=()=>{saveLocal();if(cloud)try{cloud.setItem('state',JSON.stringify
 const theme=()=>{if(!inTg)return;const m=store.theme||'tg';store.dark=m=='tg'?tg.colorScheme=='dark':m=='dark';document.documentElement.classList.toggle('tgdark',store.dark);const c=store.dark?'#0E141C':'#F5F7FA';try{if(ver('6.1')){tg.setHeaderColor(c);tg.setBackgroundColor(c)}if(ver('7.10'))tg.setBottomBarColor(store.dark?'#18212C':'#FFFFFF')}catch(e){}};
 if(inTg){document.documentElement.classList.add('tg');tg.ready();tg.expand();theme();}
 const W={
- m2:{id:'m2',name:'Самомойка М2',addr:'ул. Головко, 107А',city:'Нальчик',hours:'24/7',km:'0,8 км',info:'6 боксов · 6 мест у пылесосов',layout:'col',
+ m2:{id:'m2',coords:[43.495215,43.576323],name:'Самомойка М2',addr:'ул. Головко, 107А',city:'Нальчик',hours:'24/7',km:'0,8 км',info:'6 боксов · 6 мест у пылесосов',layout:'col',
   boxes:[[1,0,''],[0,9,''],[1,0,''],[1,0,''],[0,3,''],[1,0,'грузовой']],vac:[[1,0],[1,1],[0,1]],
   progs:['Пена','Шампунь','Вода под давлением','Тёплая вода','Воск','Осмос'],amen:['Пылесосы · 6 мест','Грузовой бокс','Круглосуточно','Туалет','Магазин'],pay:['Наличные','Банковская карта'],f:['h24','osmos','wax','truck','vac','card'],x:62,y:44},
- cw:{id:'cw',name:'Car Wash',addr:'ул. Каменская, 10',city:'пос. Кенже',hours:'24/7',km:'3,4 км',info:'5 боксов, 3 тёплых · оператор',layout:'row',
+ cw:{id:'cw',coords:[43.501257,43.569516],name:'Car Wash',addr:'ул. Каменская, 10',city:'пос. Кенже',hours:'24/7',km:'3,4 км',info:'5 боксов, 3 тёплых · оператор',layout:'row',
   boxes:[[1,0,''],[0,9,'тёпл.'],[1,0,'тёпл.'],[1,0,'тёпл.'],[0,4,'груз.']],vac:[[1,0],[1,1]],
   progs:['Пена','Эмульсия (активный гель)','Вода под давлением','Тёплая вода 25°C','Воск','Осмос','Обдув сжатым воздухом'],amen:['3 тёплых бокса с воротами','Грузовой бокс','Оператор на месте','Сухой туман','Пылесосы · 4 места'],pay:['Наличные и монеты','Мир, Visa, Mastercard','Бонусная карта клиента'],f:['h24','osmos','wax','warm','truck','vac','card','fog'],x:24,y:30},
  ae:{id:'ae',name:'Aqua Express',addr:'ул. Ахохова, 203а',city:'Нальчик',hours:'',km:'2,6 км',info:'пока не подключена',off:true,f:[],x:78,y:66}
@@ -290,11 +290,11 @@ function ymLoad(){
  const sc=document.createElement('script');sc.src='https://api-maps.yandex.ru/2.1/?apikey='+encodeURIComponent(YMAPS_KEY)+'&lang=ru_RU';
  sc.onerror=()=>{ym.ok=false;render()};
  sc.onload=()=>ymaps.ready(()=>{try{
-  ym.map=new ymaps.Map('ymap',{center:[43.4853,43.6071],zoom:12,controls:['zoomControl','geolocationControl']},{suppressMapOpenBlock:false});
+  ym.map=new ymaps.Map('ymap',{center:[43.4982,43.5729],zoom:15,controls:['zoomControl','geolocationControl']},{suppressMapOpenBlock:false});
   ym.ok=true;ids.forEach(i=>{const w=W[i];
    const put=c=>{ym.coords[i]=c;const pm=new ymaps.Placemark(c,{},{});pm.events.add('click',()=>{sel=i;hap('selectionChanged');render()});ym.pm[i]=pm;ym.map.geoObjects.add(pm);ymSync();
     if(Object.keys(ym.coords).length>1)ym.map.setBounds(ym.map.geoObjects.getBounds(),{checkZoomRange:true,zoomMargin:[60,40,200,40]})};
-   if(w.coords)put(w.coords);else ymaps.geocode(GEO[i],{results:1}).then(r=>{const g=r.geoObjects.get(0);if(g)put(g.geometry.getCoordinates())},()=>{})});
+   if(w.coords)put(w.coords)});
   render();
  }catch(e){ym.ok=false;render()}});
  document.head.appendChild(sc);
