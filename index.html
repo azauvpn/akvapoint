@@ -153,9 +153,12 @@ const W={
  cw:{id:'cw',coords:[43.501257,43.569516],name:'Car Wash',addr:'ул. Каменская, 10',city:'пос. Кенже',hours:'24/7',info:'5 боксов, 3 тёплых · оператор',layout:'row',
   boxes:[[1,0,''],[0,9,'тёпл.'],[1,0,'тёпл.'],[1,0,'тёпл.'],[0,4,'груз.']],vac:[[1,0],[1,1]],
   progs:['Пена','Эмульсия (активный гель)','Вода под давлением','Тёплая вода 25°C','Воск','Осмос','Обдув сжатым воздухом'],amen:['3 тёплых бокса с воротами','Грузовой бокс','Оператор на месте','Сухой туман','Пылесосы · 4 места'],pay:['Наличные и монеты','Мир, Visa, Mastercard','Бонусная карта клиента'],f:['h24','osmos','wax','warm','truck','vac','card','fog'],x:24,y:30},
+ n3:{id:'n3',coords:[43.498385,43.587512],name:'Самомойка · 8 боксов',addr:'ул. Шарданова, 34',city:'Нальчик',hours:'24/7',info:'8 боксов · 4 места у пылесосов · робот-мойка · оператор',layout:'row8',
+  boxes:[[1,0,''],[0,6,''],[1,0,''],[1,0,''],[0,11,''],[1,0,''],[0,3,''],[1,0,'']],vac:[[1,0],[0,1]],
+  progs:['Гель-актив','Пена','Вода','Вода-турбо','Тёплая вода','Воск','Осмос','Мойка порогов'],amen:['Круглосуточно','Робот-мойка (автомат)','Оператор на месте','Вызов оператора с терминала','Пылесосы · 4 места'],pay:['Наличные и монеты','Мир, Visa, Mastercard, Maestro','Бесконтактная оплата','Карта клиента','Сдачу не выдаёт'],f:['h24','osmos','wax','vac','card'],x:50,y:50},
  ae:{id:'ae',name:'Aqua Express',addr:'ул. Ахохова, 203а',city:'Нальчик',hours:'',info:'пока не подключена',off:true,f:[],x:78,y:66}
 };
-const ids=['m2','cw','ae'];
+const ids=['m2','cw','n3','ae'];
 // Ключ JavaScript API Яндекс Карт (developer.tech.yandex.ru). Пусто — показываем схему.
 const YMAPS_KEY='a05d778e-7dfa-4b80-b7be-6fccddff1c73';
 const GEO={m2:'Нальчик, улица Головко, 107А',cw:'Кабардино-Балкарская Республика, посёлок Кенже, Каменская улица, 10',ae:'Нальчик, улица Ахохова, 203А'};
@@ -230,6 +233,14 @@ function scheme(w){
   ?`<button class="bx ${b[0]?'f':'u'}" data-box="${i}"><b>${i+1}</b><span>${b[0]?'Свободен':'Занят'}<small>${b[0]?(b[2]||'&nbsp;'):'моют '+b[1]+' мин'}</small></span></button>`
   :`<button class="vt ${b[0]?'f':'u'}" data-box="${i}" aria-label="Бокс ${i+1}: ${b[0]?'свободен':'занят'}"><b>${i+1}</b><small>${b[0]?'своб.':b[1]+' мин'}</small><small>${b[2]||'&nbsp;'}</small></button>`;
  const vs=(s,l)=>`<div class="vs ${s?'f':'u'}">${l||(s?'своб.':'занято')}</div>`;
+ if(w.layout=='row8'){
+  const t8=w.boxes.map(bx);t8.splice(4,0,`<div class="svc" style="flex-direction:column;font-size:9px;line-height:1.15">будка<br>опера-<br>тора</div>`);
+  const vac=w.vac.map((p,n)=>`<div style="display:flex;flex-direction:column;gap:4px">${vs(p[0])}<div class="st" style="height:16px">пылесос ${n+1}</div>${vs(p[1])}</div>`).join('');
+  return `<div class="card"><span class="lbl">Схема мойки</span>
+  <div style="display:grid;grid-template-columns:18px repeat(4,1fr) .9fr repeat(4,1fr);gap:4px"><div style="border-radius:6px;background:repeating-linear-gradient(135deg,var(--dash) 0 4px,transparent 4px 8px)"></div>${t8.join('')}</div>
+  <div style="display:grid;grid-template-columns:84px 1fr;gap:8px"><div style="display:flex;flex-direction:column;justify-content:space-around;gap:10px">${vac}</div><div class="lane" style="min-height:150px">← ПРОЕЗД</div></div>
+  <div style="display:grid;grid-template-columns:.8fr 1.3fr 1fr;gap:6px"><div class="svc" style="height:44px;flex-direction:column;font-size:11px">здание<br>↙ выезд</div><div class="svc" style="height:44px">Робот-мойка</div><div class="entry" style="height:44px">ВЪЕЗД ↑</div></div>
+  <div class="sub" style="font-size:11px">въезд справа, выезд слева у здания · пылесосы: 2 стойки, по месту с каждой стороны</div></div>`}
  if(w.layout=='col'){
   const vac=w.vac.map((p,n)=>`<div style="display:flex;flex-direction:column;gap:4px">${vs(p[0])}<div class="st" style="height:16px">пылесос ${n+1}</div>${vs(p[1])}</div>`).join('');
   return `<div class="card"><div class="row"><span class="lbl">Схема мойки</span><span class="sub" style="font-size:11px;color:var(--wt)">тупик · нет проезда</span></div>
@@ -258,7 +269,7 @@ function wash(w){
  <div class="duo"><div class="${free(w)?'ok':'bad'}"><span>Боксы</span><b>${free(w)?free(w)+' из '+w.boxes.length+' свободно':'всё занято'}</b></div><div class="${vfree(w)?'ok':'bad'}"><span>Пылесосы</span><b>${vfree(w)} из ${w.vac.flat().length} свободно</b></div></div>
  <div class="fresh" id="fresh">обновлено ${fresh} сек назад</div>${demo}
  <div class="wrap">${scheme(w)}
- <a class="btn" href="https://yandex.ru/maps/?text=${encodeURIComponent(w.city+', '+w.addr)}">Построить маршрут</a>
+ <a class="btn" href="${w.coords?`https://yandex.ru/maps/?rtext=~${w.coords[0]},${w.coords[1]}&rtt=auto`:'https://yandex.ru/maps/?text='+encodeURIComponent(w.city+', '+w.addr)}">Построить маршрут</a>
  <button class="btn2 ${wt?'on':''}" data-watch="${w.id}">${wt?'✓ Сообщим, когда освободится':'Сообщить, когда освободится бокс'}</button>
  <div class="seg"><button class="${tab=='about'?'on':''}" data-tab="about">О мойке</button><button class="${tab=='rev'?'on':''}" data-tab="rev">Отзывы</button></div>
  ${tab=='about'?about:rev}</div>`;
@@ -327,7 +338,7 @@ function ymSync(){
 }
 function render(){
  const h=location.hash.slice(1)||'list';
- route=({m2:1,cw:1,list:1,map:1,fav:1,profile:1,owner:1,login:1})[h]?h:'list';
+ route=(W[h]&&!W[h].off)||({list:1,map:1,fav:1,profile:1,owner:1,login:1})[h]?h:'list';
  if(inTg&&tgUser&&route=='login'){location.replace('#profile');return}
  if(inTg){(W[route]||route=='owner'||route=='login'||sheet)?tg.BackButton.show():tg.BackButton.hide()}
  $('#app').classList.toggle('dark',store.dark);
